@@ -1,5 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import ConsoleCard from "../components/ConsoleCard.jsx";
+
+const API_URL = "http://localhost:3000/consoles";
 
 const formularioInicial = {
   nome: "",
@@ -8,9 +10,47 @@ const formularioInicial = {
   jogosFisicos: false,
 };
 
-function Cadastro({ consoles, onAdicionar }) {
+function Cadastro() {
+  const [consoles, setConsoles] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [erroApi, setErroApi] = useState("");
   const [formulario, setFormulario] = useState(formularioInicial);
   const [erro, setErro] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function carregarConsoles() {
+      try {
+        const resposta = await fetch(API_URL, { signal: controller.signal });
+        if (!resposta.ok) {
+          throw new Error(`A API respondeu com o status ${resposta.status}.`);
+        }
+
+        const dados = await resposta.json();
+        if (!Array.isArray(dados)) {
+          throw new Error("A lista de consoles é invalida. verifique se o json-server está retornando um array.");
+        }
+
+        setConsoles(dados);
+        setErroApi("");
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setErroApi(
+            "Nao é possivel ver o historico de consoles salvos. Verifique se o json-server está ligado (npm run server).",
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCarregando(false);
+        }
+      }
+    }
+
+    carregarConsoles();
+    return () => controller.abort();
+  }, []);
 
   function atualizarCampo(event) {
     const { name, value, checked, type } = event.target;
@@ -37,7 +77,7 @@ function Cadastro({ consoles, onAdicionar }) {
 
     const ano = Number(formulario.ano);
     if (!Number.isFinite(ano) || ano <= 0) {
-      return "O ano de lançamento deve ser um número maior que zero.";
+      return "O valor deve ser maior que zero.";
     }
 
     if (!formulario.fabricante) {
@@ -47,7 +87,7 @@ function Cadastro({ consoles, onAdicionar }) {
     return "";
   }
 
-  function lidarComEnvio(event) {
+  async function lidarComEnvio(event) {
     event.preventDefault();
 
     const mensagemErro = validarFormulario();
@@ -56,13 +96,33 @@ function Cadastro({ consoles, onAdicionar }) {
       return;
     }
 
-    onAdicionar({
-      ...formulario,
-      nome: formulario.nome.trim(),
-      ano: Number(formulario.ano),
-    });
-    setFormulario(formularioInicial);
-    setErro("");
+    setSalvando(true);
+    try {
+      const resposta = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formulario,
+          nome: formulario.nome.trim(),
+          ano: Number(formulario.ano),
+        }),
+      });
+      if (!resposta.ok) {
+        throw new Error(`Status ${resposta.status}.`);
+      }
+
+      const novoConsole = await resposta.json();
+      setConsoles((listaAtual) => [...listaAtual, novoConsole]);
+      setFormulario(formularioInicial);
+      setErro("");
+      setErroApi("");
+    } catch {
+      setErro(
+        "Nao é possivel ver o historico de consoles salvos. verifique se o json-server está ativado...",
+      );
+    } finally {
+      setSalvando(false);
+    }
   }
 
   return (
@@ -140,8 +200,12 @@ function Cadastro({ consoles, onAdicionar }) {
               </p>
             )}
 
-            <button className="button submit-button" type="submit">
-              Salvar console
+            <button
+              className="button submit-button"
+              type="submit"
+              disabled={salvando}
+            >
+              {salvando ? "Salvando..." : "Salvar console"}
             </button>
           </form>
         </section>
@@ -149,15 +213,23 @@ function Cadastro({ consoles, onAdicionar }) {
         <section className="list-panel" aria-labelledby="list-title">
           <h2 id="list-title">Consoles cadastrados</h2>
 
-          {consoles.length === 0 ? (
+          {erroApi && (
+            <p className="error-message" role="alert">
+              {erroApi}
+            </p>
+          )}
+
+          {carregando ? (
+            <p className="empty-state">Carregando consoles...</p>
+          ) : !erroApi && consoles.length === 0 ? (
             <p className="empty-state">Nenhum console cadastrado.</p>
-          ) : (
+          ) : !erroApi ? (
             <div className="console-list">
-              {consoles.map((consoleItem, index) => (
-                <ConsoleCard key={index} consoleItem={consoleItem} />
+              {consoles.map((consoleItem) => (
+                <ConsoleCard key={consoleItem.id} consoleItem={consoleItem} />
               ))}
             </div>
-          )}
+          ) : null}
         </section>
       </div>
     </div>

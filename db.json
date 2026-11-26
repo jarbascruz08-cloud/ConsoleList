@@ -1,0 +1,43 @@
+{
+  "consoles": [
+    {
+      "id": 1,
+      "nome": "Nintendo Switch",
+      "ano": 2017,
+      "fabricante": "Nintendo",
+      "jogosFisicos": true
+    },
+    {
+      "id": 2,
+      "nome": "PlayStation 5",
+      "ano": 2020,
+      "fabricante": "Sony",
+      "jogosFisicos": true
+    },
+    {
+      "id": 3,
+      "nome": "Xbox Series X",
+      "ano": 2020,
+      "fabricante": "Microsoft",
+      "jogosFisicos": true
+    },
+    {
+      "id": 4,
+      "nome": "PlayStation 4",
+      "ano": 2013,
+      "fabricante": "Sony",
+      "jogosFisicos": true
+    },
+    {
+      "nome": "Nintendo Switch Lite",
+      "ano": 2017,
+      "fabricante": "Nintendo",
+      "jogosFisicos": true,
+      "id": 11
+    }
+  ],
+  "nome dos integrantes": [
+    "francisco william",
+    "jarbas bento"
+  ]
+}
