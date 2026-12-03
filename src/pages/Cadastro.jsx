@@ -18,6 +18,9 @@ function Cadastro() {
   const [formulario, setFormulario] = useState(formularioInicial);
   const [erro, setErro] = useState("");
 
+  const [erroAcao, setErroAcao] = useState("");
+  const [itemEmAcao, setItemEmAcao] = useState(null);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -93,6 +96,78 @@ function Cadastro() {
     const mensagemErro = validarFormulario();
     if (mensagemErro) {
       setErro(mensagemErro);
+
+      async function excluirConsole(id) {
+  setErroAcao("");
+  setItemEmAcao(id);
+
+  try {
+    const resposta = await fetch(`${API_URL}/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!resposta.ok) {
+      throw new Error("Falha ao excluir");
+    }
+
+    setConsoles((lista) =>
+      lista.filter((item) => item.id !== id)
+    );
+
+  } catch {
+    setErroAcao(
+      "Não foi possível excluir o console. Verifique se o json-server está ligado."
+    );
+  } finally {
+    setItemEmAcao(null);
+  }
+}
+
+      async function alternarJogosFisicos(consoleItem) {
+  setErroAcao("");
+  setItemEmAcao(consoleItem.id);
+
+  const consoleAtualizado = {
+    ...consoleItem,
+    jogosFisicos: !consoleItem.jogosFisicos,
+  };
+
+  try {
+    const resposta = await fetch(
+      `${API_URL}/${consoleItem.id}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(consoleAtualizado),
+      }
+    );
+
+    if (!resposta.ok) {
+      throw new Error("Falha ao atualizar");
+    }
+
+    const dadosAtualizados = await resposta.json();
+
+    setConsoles((lista) =>
+      lista.map((item) =>
+        item.id === consoleItem.id
+          ? dadosAtualizados
+          : item
+      )
+    );
+  } catch {
+    setErroAcao(
+      "Não foi possível alterar o console. Verifique se o json-server está ligado."
+    );
+  } finally {
+    setItemEmAcao(null);
+  }
+}
+
+
+      
       return;
     }
 
