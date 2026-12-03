@@ -18,6 +18,9 @@ function Cadastro() {
   const [formulario, setFormulario] = useState(formularioInicial);
   const [erro, setErro] = useState("");
 
+  const [erroAcao, setErroAcao] = useState("");
+const [itemEmAcao, setItemEmAcao] = useState(null);
+
   useEffect(() => {
     const controller = new AbortController();
 
